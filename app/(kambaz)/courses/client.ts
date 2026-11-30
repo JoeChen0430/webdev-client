@@ -1,8 +1,14 @@
 import axios from "axios";
 import type { User } from "../account/client";
 
-// Enrolled-course calls need the session cookie (5.4.3.2); the public reads do
-// not, but sending the cookie anyway is harmless and keeps the calls uniform.
+// Every WRITE in this file goes through axiosWithCredentials (contract §0).
+// The project server gates course, module and assignment writes behind
+// requireFaculty, and a request without the session cookie is not "a student
+// trying to write" — it is nobody at all, so it comes back 401 even for the
+// faculty member who owns the course.
+//
+// The plain `axios` below is only for reads, whose routes carry no auth
+// middleware. If you add a write, reach for axiosWithCredentials.
 const axiosWithCredentials = axios.create({ withCredentials: true });
 
 const HTTP_SERVER = process.env.NEXT_PUBLIC_HTTP_SERVER;
@@ -107,12 +113,14 @@ export const createCourse = async (course: Course) => {
 };
 
 export const deleteCourse = async (courseId: string) => {
-  const { data } = await axios.delete(`${COURSES_API}/${courseId}`);
+  const { data } = await axiosWithCredentials.delete(
+    `${COURSES_API}/${courseId}`,
+  );
   return data;
 };
 
 export const updateCourse = async (course: Course) => {
-  const { data } = await axios.put<Course>(
+  const { data } = await axiosWithCredentials.put<Course>(
     `${COURSES_API}/${course._id}`,
     course,
   );
@@ -146,7 +154,7 @@ export const createModuleForCourse = async (
   courseId: string,
   module: Partial<Module>,
 ) => {
-  const { data } = await axios.post<Module>(
+  const { data } = await axiosWithCredentials.post<Module>(
     `${COURSES_API}/${courseId}/modules`,
     module,
   );
@@ -154,7 +162,9 @@ export const createModuleForCourse = async (
 };
 
 export const deleteModule = async (moduleId: string) => {
-  const { data } = await axios.delete(`${MODULES_API}/${moduleId}`);
+  const { data } = await axiosWithCredentials.delete(
+    `${MODULES_API}/${moduleId}`,
+  );
   return data;
 };
 
@@ -162,7 +172,7 @@ export const updateModule = async (module: Module) => {
   // `editing` is a UI flag; the server has no business storing it.
   const { editing, ...persisted } = module;
   void editing;
-  const { data } = await axios.put<Module>(
+  const { data } = await axiosWithCredentials.put<Module>(
     `${MODULES_API}/${module._id}`,
     persisted,
   );
@@ -188,7 +198,7 @@ export const createAssignmentForCourse = async (
   courseId: string,
   assignment: Partial<Assignment>,
 ) => {
-  const { data } = await axios.post<Assignment>(
+  const { data } = await axiosWithCredentials.post<Assignment>(
     `${COURSES_API}/${courseId}/assignments`,
     assignment,
   );
@@ -196,7 +206,7 @@ export const createAssignmentForCourse = async (
 };
 
 export const updateAssignment = async (assignment: Assignment) => {
-  const { data } = await axios.put<Assignment>(
+  const { data } = await axiosWithCredentials.put<Assignment>(
     `${ASSIGNMENTS_API}/${assignment._id}`,
     assignment,
   );
@@ -204,7 +214,9 @@ export const updateAssignment = async (assignment: Assignment) => {
 };
 
 export const deleteAssignment = async (assignmentId: string) => {
-  const { data } = await axios.delete(`${ASSIGNMENTS_API}/${assignmentId}`);
+  const { data } = await axiosWithCredentials.delete(
+    `${ASSIGNMENTS_API}/${assignmentId}`,
+  );
   return data;
 };
 
