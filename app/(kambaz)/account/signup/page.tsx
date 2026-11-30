@@ -11,8 +11,17 @@ import * as client from "../client";
 const FIELD =
   "mb-2 w-full rounded border border-neutral-300 px-3 py-2 text-sm";
 
+// Only the two roles the project distinguishes. ROLES in client.ts also lists
+// TA, ADMIN and USER, but those are assigned by an admin on the Users screen,
+// not claimed at the sign-up form.
+const SIGNUP_ROLES = ["STUDENT", "FACULTY"];
+
 export default function Signup() {
-  const [user, setUser] = useState({ username: "", password: "" });
+  const [user, setUser] = useState({
+    username: "",
+    password: "",
+    role: "STUDENT",
+  });
   const [verify, setVerify] = useState("");
   const [error, setError] = useState("");
   const { setCurrentUser } = useAccountContext();
@@ -69,6 +78,23 @@ export default function Signup() {
         value={verify}
         onChange={(e) => setVerify(e.target.value)}
       />
+      {/* The role decides who may author quizzes. The server still reads the
+          role from the session, never from a request body (contract §3.1). */}
+      <label htmlFor="wd-role" className="mb-1 block text-sm font-medium">
+        I am signing up as
+      </label>
+      <select
+        id="wd-role"
+        className={FIELD}
+        value={user.role}
+        onChange={(e) => setUser({ ...user, role: e.target.value })}
+      >
+        {SIGNUP_ROLES.map((role) => (
+          <option key={role} value={role}>
+            {role === "FACULTY" ? "Faculty" : "Student"}
+          </option>
+        ))}
+      </select>
       {error && (
         <p id="wd-signup-error" className="mb-2 text-sm text-red-600">
           {error}

@@ -6,12 +6,14 @@ import CourseCard from "./CourseCard";
 import * as client from "../courses/client";
 import { emptyCourse, type Course } from "../courses/client";
 import { useAccountContext } from "../account/AccountContext";
+import { FacultyOnly, useIsFaculty } from "../account/Roles";
 
 const FIELD =
   "mb-2 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5";
 
 export default function Dashboard() {
   const { currentUser } = useAccountContext();
+  const isFaculty = useIsFaculty();
   const [courses, setCourses] = useState<Course[]>([]);
   const [course, setCourse] = useState<Course>(emptyCourse);
   // 5.4.5.1 — the list is whatever Express returns, so the Chapter 4 Zustand
@@ -122,58 +124,64 @@ export default function Dashboard() {
         )}
       </div>
       <hr />
-      <h5 className="flex flex-wrap items-center gap-2">
-        New Course
-        <button
-          type="button"
-          className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
-          id="wd-add-new-course-click"
-          onClick={addCourse}
-        >
-          Add
-        </button>
-        <button
-          type="button"
-          className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
-          id="wd-update-course-click"
-          onClick={updateCourse}
-        >
-          Update
-        </button>
-      </h5>
-      <input
-        className={`mt-2 ${FIELD}`}
-        value={course.name}
-        onChange={(e) => setCourse({ ...course, name: e.target.value })}
-        id="wd-course-name"
-      />
-      <textarea
-        className={FIELD}
-        rows={3}
-        value={course.description}
-        onChange={(e) => setCourse({ ...course, description: e.target.value })}
-        id="wd-course-description"
-      />
-      <input
-        className={FIELD}
-        value={course.number}
-        onChange={(e) => setCourse({ ...course, number: e.target.value })}
-        id="wd-course-number-mine"
-      />
-      <input
-        type="date"
-        className={FIELD}
-        value={course.startDate}
-        onChange={(e) => setCourse({ ...course, startDate: e.target.value })}
-        id="wd-course-start-date"
-      />
-      <input
-        className="mb-3 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
-        value={course.number}
-        onChange={(e) => setCourse({ ...course, number: e.target.value })}
-        id="wd-course-number"
-      />
-      <hr />
+      {/* Only faculty create courses. Before this gate the form rendered for
+          everyone, including signed-out visitors. */}
+      <FacultyOnly>
+        <h5 className="flex flex-wrap items-center gap-2">
+          New Course
+          <button
+            type="button"
+            className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
+            id="wd-add-new-course-click"
+            onClick={addCourse}
+          >
+            Add
+          </button>
+          <button
+            type="button"
+            className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
+            id="wd-update-course-click"
+            onClick={updateCourse}
+          >
+            Update
+          </button>
+        </h5>
+        <input
+          className={`mt-2 ${FIELD}`}
+          value={course.name}
+          onChange={(e) => setCourse({ ...course, name: e.target.value })}
+          id="wd-course-name"
+        />
+        <textarea
+          className={FIELD}
+          rows={3}
+          value={course.description}
+          onChange={(e) =>
+            setCourse({ ...course, description: e.target.value })
+          }
+          id="wd-course-description"
+        />
+        <input
+          className={FIELD}
+          value={course.number}
+          onChange={(e) => setCourse({ ...course, number: e.target.value })}
+          id="wd-course-number-mine"
+        />
+        <input
+          type="date"
+          className={FIELD}
+          value={course.startDate}
+          onChange={(e) => setCourse({ ...course, startDate: e.target.value })}
+          id="wd-course-start-date"
+        />
+        <input
+          className="mb-3 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
+          value={course.number}
+          onChange={(e) => setCourse({ ...course, number: e.target.value })}
+          id="wd-course-number"
+        />
+        <hr />
+      </FacultyOnly>
       <h2 id="wd-dashboard-published" className="my-3 text-xl font-semibold">
         Published Courses ({courses.length})
       </h2>
@@ -186,8 +194,8 @@ export default function Dashboard() {
           <CourseCard
             key={c._id}
             {...c}
-            onEdit={() => setCourse(c)}
-            onDelete={() => deleteCourse(c._id)}
+            onEdit={isFaculty ? () => setCourse(c) : undefined}
+            onDelete={isFaculty ? () => deleteCourse(c._id) : undefined}
             enrolled={isEnrolled(c._id)}
             locked={!!currentUser && !isEnrolled(c._id)}
             onToggleEnrollment={

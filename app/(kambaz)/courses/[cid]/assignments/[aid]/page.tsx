@@ -6,6 +6,8 @@ import Link from "next/link";
 import "@/app/labs/lab2/tailwind/utilities.css";
 import * as client from "../../../client";
 import { emptyAssignment, type Assignment } from "../../../client";
+import { useAccountContext } from "@/app/(kambaz)/account/AccountContext";
+import { useIsFaculty } from "@/app/(kambaz)/account/Roles";
 
 const LABEL = "mb-1 block text-sm font-medium";
 const FIELD =
@@ -17,6 +19,8 @@ export default function AssignmentEditor() {
   const courseId = typeof cid === "string" ? cid : "";
   const assignmentId = typeof aid === "string" ? aid : "";
   const router = useRouter();
+  const isFaculty = useIsFaculty();
+  const { sessionPending } = useAccountContext();
 
   // "new" opens a blank draft with no request; any other id is fetched from
   // Express (5.4.7) instead of looked up in the Chapter 4 store.
@@ -54,6 +58,28 @@ export default function AssignmentEditor() {
     }
     router.push(`/courses/${courseId}/assignments`);
   };
+
+  // Hiding the "+ Assignment" link is not enough — the editor has its own URL.
+  // Wait for the session before deciding, or a reload shows this notice to
+  // faculty for a frame. The server rejects the save either way (contract §3.1).
+  if (sessionPending) {
+    return <p className="text-sm text-neutral-600">Loading assignment…</p>;
+  }
+  if (!isFaculty) {
+    return (
+      <div id="wd-assignment-editor-denied" className="max-w-3xl">
+        <p className="mb-3 text-sm text-neutral-700">
+          Only faculty can edit assignments.
+        </p>
+        <Link
+          href={`/courses/${courseId}/assignments`}
+          className="text-blue-600 hover:underline"
+        >
+          Back to Assignments
+        </Link>
+      </div>
+    );
+  }
 
   if (!assignment) {
     return <p className="text-sm text-neutral-600">Loading assignment…</p>;

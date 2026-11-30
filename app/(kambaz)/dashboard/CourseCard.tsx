@@ -18,8 +18,11 @@ export default function CourseCard({
   name: string;
   description: string;
   image: string;
-  onEdit: () => void;
-  onDelete: () => void;
+  // Optional like onToggleEnrollment below: the Dashboard withholds these from
+  // students, so the buttons simply do not render. The server rejects the
+  // calls either way (docs/api-contract.md §3.1).
+  onEdit?: () => void;
+  onDelete?: () => void;
   enrolled?: boolean;
   locked?: boolean;
   onToggleEnrollment?: () => void;
@@ -55,28 +58,32 @@ export default function CourseCard({
             >
               Go
             </button>
-            <button
-              type="button"
-              id="wd-edit-course-click"
-              className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
-              onClick={(event) => {
-                event.preventDefault();
-                onEdit();
-              }}
-            >
-              Edit
-            </button>
-            <button
-              type="button"
-              id="wd-delete-course-click"
-              className="rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white"
-              onClick={(event) => {
-                event.preventDefault();
-                onDelete();
-              }}
-            >
-              Delete
-            </button>
+            {onEdit && (
+              <button
+                type="button"
+                id="wd-edit-course-click"
+                className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
+                onClick={(event) => {
+                  event.preventDefault();
+                  onEdit();
+                }}
+              >
+                Edit
+              </button>
+            )}
+            {onDelete && (
+              <button
+                type="button"
+                id="wd-delete-course-click"
+                className="rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white"
+                onClick={(event) => {
+                  event.preventDefault();
+                  onDelete();
+                }}
+              >
+                Delete
+              </button>
+            )}
             {/* 4.10.7: enroll / unenroll toggle */}
             {onToggleEnrollment && (
               <button
