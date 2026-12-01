@@ -43,7 +43,7 @@ questions.
 | Show One Question at a Time | Students page through instead of scrolling |
 | Lock Questions After Answering | With one question at a time, an answer cannot be changed after moving on |
 | Webcam Required | Recorded as a setting only — **this app does not do proctoring** |
-| Show Correct Answers | Immediately, After Due Date, or Never. With multiple attempts, "Immediately" still waits until the student's attempts are used up |
+| Show Correct Answers | Immediately, After Due Date, or Never. With multiple attempts, the answers wait until the student can no longer take the quiz again. Note that a red cross on a true/false question gives the answer away regardless |
 | Access Code | Students must type this to start. Leave empty for none |
 | Due / Available from / Until | Students can only start between **Available from** and **Until** |
 
@@ -134,8 +134,9 @@ spelled out: immediately, only after the due date, or never. If it is hidden,
 the screen tells you why.
 
 On a quiz that allows **several attempts**, the correct answers are held back
-until you have used them all — otherwise the first attempt would just be a way
-of looking up the answers for the second.
+while you can still take it again — otherwise the first attempt would just be a
+way of looking up the answers for the second. They appear once you have used
+every attempt, or once the quiz closes and no attempt is possible anyway.
 
 **View Last Attempt** on the quiz details screen brings this back later.
 

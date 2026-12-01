@@ -107,11 +107,34 @@ Two things fall out of taking it seriously:
   `score` always come back. The setting hides *what the right answer was*, not
   *how you did* — a quiz that refused to tell you your score would be a
   different feature, and a worse one.
-- **`Immediately` holds the answers back while attempts remain.** Otherwise
-  turning on multiple attempts quietly breaks the setting: submitting attempt 1
-  becomes the way to fetch the answer key for attempt 2. Once there are no
-  attempts left the student has nothing to spend the answers on, so they are
-  released.
+- **The answers are held back while the student can still take the quiz
+  again.** Otherwise turning on multiple attempts quietly breaks the setting:
+  submitting attempt 1 becomes the way to fetch the answer key for attempt 2.
+
+The second one is worth stating carefully, because the obvious version of it is
+wrong. The condition is not *"the attempts are used up"* — it is **"no further
+attempt is possible"**, and running out of attempts is only one way to get
+there. A quiz whose `untilDate` has passed is shut: the student cannot start
+another attempt whatever their count says, so the leftover attempts are
+unspendable and withholding the answers protects nothing. Gating on the count
+alone would leave a student who took 1 of 3 attempts before the quiz closed
+locked out of the answers permanently, for no reason at all.
+
+Phrased as the question it actually asks — *can this student still sit the
+quiz?* — the cases fall out of one test instead of being enumerated. That
+matters, because the enumeration is easy to get wrong, and a third case hides
+inside it: an attempt that is **still in progress**.
+
+Counting a student's attempts naively includes the open one, so on the third of
+three attempts the count already equals the limit, the test concludes they are
+finished, and the answers to attempts 1 and 2 are handed to a student with
+attempt 3 open in another tab — precisely the cheat the rule exists to stop.
+An attempt in progress has to count as *can still answer*, and it does: submitting
+checks neither the limit nor the closing date, so it genuinely can still be answered.
+
+The price is that a student who starts an attempt and abandons it never sees
+the answers, even after the quiz closes. That is the right way round. The
+alternative releases them into a session that is still open.
 
 The client does not re-derive any of this. It reads whether the answer fields
 are *present in the response* and draws accordingly, so there is exactly one
@@ -186,6 +209,19 @@ timer callback.
 
 ## Known limitations
 
+- **Marking an answer wrong leaks part of the answer, and `Show Correct
+  Answers` cannot stop it.** A true/false question has two options, so a red
+  cross *is* the correct answer. The same holds weakly for multiple choice —
+  each cross removes one candidate — and not at all for fill-in-the-blank.
+
+  This is not a bug that went unfixed; it is a conflict between two things the
+  specification asks for. Showing each question's tick or cross and its points
+  is required, and withholding the correct answer is required, and on a
+  two-option question those are the same piece of information. Closing it would
+  mean hiding the per-question marks, which hides from students which questions
+  they got wrong — a worse product in exchange for a setting that was never
+  going to hold. So `Show Correct Answers` is honest about a narrower promise:
+  it stops the answer being *spelled out*, not deduced.
 - **Webcam Required** is stored and displayed but does nothing; proctoring is
   out of scope for the project.
 - **The student quiz list makes one request per quiz** to show the last score.

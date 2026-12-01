@@ -237,7 +237,11 @@ FACULTY 要能對應到自己建立的課，所以 `courses` 需要一個
 | STUDENT 交卷後 | 看 `showCorrectAnswers`：允許才給完整題目，否則維持剝掉的形狀 |
 
 **交卷後一定會回傳這次 attempt 的 `answers[].correct`、`pointsEarned` 與 `score`。**
-被藏起來的只有「正解是什麼」，不是「我考幾分」—— 學生永遠看得到自己哪題對哪題錯。
+被藏起來的是「正解明寫出來」，不是「我考幾分」—— 學生永遠看得到自己哪題對哪題錯。
+
+但對錯標記本身就帶資訊：**是非題只有兩個選項，一個紅叉等於直接給了正解。**
+規格要求顯示對錯與得分，所以 server 擋不掉這條，`showCorrectAnswers`
+能保證的上限就到這裡。詳見 `design.md` 的 Known limitations。
 
 ### `showCorrectAnswers` 的判定
 
@@ -249,13 +253,28 @@ FACULTY 要能對應到自己建立的課，所以 `courses` 需要一個
 | `After Due Date` | 過了 `dueDate` 才給。**沒設 `dueDate` 就一直不給** |
 | `Never` | 不給 |
 
-**還有次數就不給正解。** `multipleAttempts` 開著又設 `Immediately` 時，
+**還能再作答就不給正解。** `multipleAttempts` 開著又設 `Immediately` 時，
 學生第 1 次交卷就拿到完整答案，第 2 次照抄即可滿分 —— 第一次作答變成查答案的手段。
-所以多一個條件：該學生已用掉的 attempt 數 `>= howManyAttempts` 才給正解。
-`multipleAttempts === false` 時只有一次機會，交完就用完，行為不變。
+所以設定允許之外，還要**「這個學生已經不可能再作答」**才給正解：
+
+- **有一次還在作答中 → 算還能作答，不給。這條優先於下面兩條。**
+  交卷那支 API 不檢查 `untilDate` 也不檢查次數上限，那一次隨時能交。
+- 已交卷的 attempt 數 `>= howManyAttempts`
+  （`multipleAttempts === false` 時上限固定為 1，交完就用完）
+- **`untilDate` 已過。** quiz 關了就不能再開始作答（規則 7），
+  剩下的次數是用不掉的 —— 再藏擋不到任何作弊，只是懲罰學生。
+
+**第一條是陷阱，不要漏掉。** 數次數時若把作答中的那一次也算進去，
+「允許 3 次、第 3 次剛開始」的當下總數就已經等於上限，照「次數用完」的
+字面判斷會放出第 1、2 次的正解 —— 而第 3 次還開著，抄進去就滿分，
+正好是這條規則要擋的作弊。判準是**「還能不能再作答」**，
+不是「次數用完沒」；次數用完只是其中一種。
+
+這一層疊在 `showCorrectAnswers` **之上**，不取代它：quiz 關了但設定是
+`After Due Date` 而 `dueDate` 還沒到，一樣不給。
 
 Faculty 的 Preview 用一般的作答流程，但**不寫入 attempts collection**，
-因此沒有「次數」可數 —— preview 一律視為最後一次，照 `showCorrectAnswers`
+因此沒有次數可數 —— preview 一律視為不可能再作答，照 `showCorrectAnswers`
 本身的設定給。
 
 client 不重算這條規則，而是**看 response 裡有沒有答案欄位**來決定畫面
