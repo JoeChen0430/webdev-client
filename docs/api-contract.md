@@ -49,7 +49,8 @@ Points 是總和（一份文件 = 一次 atomic 存檔）、刪 quiz 不留孤�
   timeLimit: Number,                    // 分鐘，default 20，0 = 不限
   multipleAttempts: Boolean,            // default false
   howManyAttempts: Number,              // default 1
-  showCorrectAnswers: String,
+  showCorrectAnswers: String,           // "Immediately" | "After Due Date" | "Never"
+                                        // default "Immediately"，其他值 → 400
   accessCode: String,                   // default ""
   oneQuestionAtATime: Boolean,          // default true
   webcamRequired: Boolean,              // default false
@@ -203,6 +204,9 @@ FACULTY 要能對應到自己建立的課，所以 `courses` 需要一個
 8. 比對答案用 **choice `_id`**，不可用索引。
 9. quiz 的 `points` 由 server 從 questions 加總，不存、不信 client。
 10. attempt 以 `(quiz, user)` 為範圍。**任何情況都不得回傳其他學生的 attempt。**
+11. **`showCorrectAnswers` 由 server 執行，不是前端自己藏。** 交卷後的題目要不要
+    帶正確答案欄位，由 server 在回應當下決定（見 §5）。藏在前端等於沒藏 ——
+    答案還在 response 裡，開 DevTools 就看得到。
 
 ---
 
@@ -222,7 +226,7 @@ FACULTY 要能對應到自己建立的課，所以 `courses` 需要一個
 
 ---
 
-## 5. 兩種 projection
+## 5. 三種 projection
 
 同一份題目，三種情境給三種形狀：
 
@@ -230,9 +234,32 @@ FACULTY 要能對應到自己建立的課，所以 `courses` 需要一個
 |---|---|
 | FACULTY（編輯 / 預覽） | 完整題目，含所有正確答案欄位 |
 | STUDENT 作答中 | 剝掉 `choices[].correct`、`trueFalseAnswer`、`possibleAnswers` |
-| STUDENT 交卷後 | 完整題目 **＋** 他自己這次 attempt 的 `correct` / `pointsEarned` |
+| STUDENT 交卷後 | 看 `showCorrectAnswers`：允許才給完整題目，否則維持剝掉的形狀 |
 
-Faculty 的 Preview 用一般的作答流程，但**不寫入 attempts collection**。
+**交卷後一定會回傳這次 attempt 的 `answers[].correct`、`pointsEarned` 與 `score`。**
+被藏起來的只有「正解是什麼」，不是「我考幾分」—— 學生永遠看得到自己哪題對哪題錯。
+
+### `showCorrectAnswers` 的判定
+
+每次回應當下重算，所以 `After Due Date` 到期會自己開放，不需要任何排程去掃資料庫。
+
+| 設定 | 交卷後給不給正解 |
+|---|---|
+| `Immediately`（或未設） | 給 —— 但**還有作答次數剩下時不給**，見下 |
+| `After Due Date` | 過了 `dueDate` 才給。**沒設 `dueDate` 就一直不給** |
+| `Never` | 不給 |
+
+**還有次數就不給正解。** `multipleAttempts` 開著又設 `Immediately` 時，
+學生第 1 次交卷就拿到完整答案，第 2 次照抄即可滿分 —— 第一次作答變成查答案的手段。
+所以多一個條件：該學生已用掉的 attempt 數 `>= howManyAttempts` 才給正解。
+`multipleAttempts === false` 時只有一次機會，交完就用完，行為不變。
+
+Faculty 的 Preview 用一般的作答流程，但**不寫入 attempts collection**，
+因此沒有「次數」可數 —— preview 一律視為最後一次，照 `showCorrectAnswers`
+本身的設定給。
+
+client 不重算這條規則，而是**看 response 裡有沒有答案欄位**來決定畫面
+（剝過的 projection 是白名單，不會出現這些欄位）。規則只有一份，在 server。
 
 ---
 
@@ -263,7 +290,7 @@ Quizzes 的權限判斷依賴這些，**要先做**：
 |---|---|
 | schema / model / dao / routes | 所有畫面與互動 |
 | 角色與權限檢查 | 三種題型的編輯器 UI |
-| 兩種 projection | 洗牌、一次一題、鎖題、倒數計時 |
+| 三種 projection | 洗牌、一次一題、鎖題、倒數計時 |
 | 評分、attempt 次數、access code、可用期間 | 分數顯示、綠勾紅叉 |
 | 選課與 Dashboard 過濾的 query | client lib 與狀態管理 |
 

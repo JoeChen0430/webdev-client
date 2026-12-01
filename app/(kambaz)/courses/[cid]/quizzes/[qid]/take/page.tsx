@@ -8,6 +8,7 @@ import "@/app/labs/lab2/tailwind/utilities.css";
 import { FaCheck, FaTimes } from "react-icons/fa";
 import * as client from "../../client";
 import type { AnswerValue, Attempt, Question, Quiz } from "../../client";
+import { withheldAnswersReason } from "../../format";
 import { useIsFaculty } from "@/app/(kambaz)/account/Roles";
 import { useAccountContext } from "@/app/(kambaz)/account/AccountContext";
 
@@ -266,6 +267,15 @@ export default function TakeQuiz() {
   // ---------- results ----------
   if (phase === "done" && result) {
     const byQuestion = new Map(result.answers.map((a) => [a.question, a]));
+    // Whether the correct answers come back at all is the server's decision
+    // (contract §5), so this reads the decision off the response instead of
+    // re-deriving it from the settings. It has to: an "Immediately" quiz still
+    // withholds the answers while the student has attempts left, and a faculty
+    // preview follows the same rule so that it shows what a student will see.
+    // The tick or cross is shown either way, as Canvas does — what can be
+    // withheld is the right answer, never the mark.
+    const showAnswers = questions.some(hasCorrectAnswer);
+    const answersWithheld = questions.length > 0 && !showAnswers;
     return (
       <div id="wd-quiz-result" className="max-w-3xl">
         <h2 className="mb-1 text-2xl font-semibold">{quiz?.title}</h2>
@@ -277,6 +287,11 @@ export default function TakeQuiz() {
           <p className="m-0 text-lg font-semibold">
             Score: {result.score} out of {result.maxScore}
           </p>
+          {answersWithheld && (
+            <p className="m-0 mt-1 text-sm text-neutral-600">
+              {withheldAnswersReason(quiz?.showCorrectAnswers)}
+            </p>
+          )}
         </div>
 
         <ol className="m-0 list-none p-0">
@@ -309,7 +324,11 @@ export default function TakeQuiz() {
                   className="mb-2 text-sm"
                   dangerouslySetInnerHTML={{ __html: question.question }}
                 />
-                <ResultAnswer question={question} answer={given?.answer ?? null} />
+                <ResultAnswer
+                  question={question}
+                  answer={given?.answer ?? null}
+                  showCorrect={showAnswers}
+                />
               </li>
             );
           })}
@@ -515,15 +534,37 @@ function AnswerInput({
   );
 }
 
+/**
+ * Did this question arrive with its answer, or with the answer stripped out?
+ *
+ * The server's two shapes differ by **absence** (contract §5): the stripped
+ * projection is a whitelist that simply never names these fields, so their
+ * presence is the signal. The test is `!== undefined` rather than a truthiness
+ * one, because a revealed `correct: false` or `trueFalseAnswer: false` is a
+ * perfectly good answer field.
+ */
+function hasCorrectAnswer(question: Question): boolean {
+  switch (question.type) {
+    case "MULTIPLE_CHOICE":
+      return (question.choices ?? []).some((c) => c.correct !== undefined);
+    case "TRUE_FALSE":
+      return question.trueFalseAnswer !== undefined;
+    case "FILL_IN_BLANK":
+      return question.possibleAnswers !== undefined;
+    default:
+      return false;
+  }
+}
+
 function ResultAnswer({
   question,
   answer,
+  showCorrect,
 }: {
   question: Question;
   answer: AnswerValue;
+  showCorrect: boolean;
 }) {
-  // After submitting, the server sends the full question back, so the correct
-  // answer can finally be shown next to what was given (contract §5).
   const yourAnswer = (() => {
     if (answer === null || answer === undefined) return "No answer";
     if (question.type === "MULTIPLE_CHOICE") {
@@ -555,7 +596,7 @@ function ResultAnswer({
         <dt className="font-semibold">Your answer:</dt>
         <dd className="m-0">{yourAnswer}</dd>
       </div>
-      {correctAnswer !== undefined && (
+      {showCorrect && correctAnswer !== undefined && (
         <div className="flex gap-2">
           <dt className="font-semibold">Correct answer:</dt>
           <dd className="m-0">{correctAnswer}</dd>

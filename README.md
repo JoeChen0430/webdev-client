@@ -1,36 +1,92 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Kambaz — client
 
-## Getting Started
+The browser half of Kambaz, a learning-management app built for CS 5610
+Web Development. The final project adds a complete **Quizzes** module: faculty
+author quizzes, students take them, and the server grades them.
 
-First, run the development server:
+The Express/MongoDB half lives in
+[webdev-server](https://github.com/JoeChen0430/webdev-server). The two are
+developed against a shared contract, [`docs/api-contract.md`](docs/api-contract.md),
+which both repositories keep an identical copy of.
+
+- [Design notes](docs/design.md) — how it is put together, and why
+- [User guide](docs/user-guide.md) — how to use the Quizzes module
+- [API contract](docs/api-contract.md) — the routes and rules both halves agree on
+
+## Deployed
+
+| | URL |
+|---|---|
+| Client (Vercel) | _fill in after deploying the `project` branch_ |
+| Server (Render) | _fill in after deploying the `project` branch_ |
+
+Assignments 5 and 6 have their own separate deployments, frozen for grading.
+
+## Running it locally
+
+You need the server running first — almost every screen reads from it.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# 1. the server, in its own checkout
+cd ../webdev-server
+npm install
+npm run dev          # http://localhost:4000
+
+# 2. this app
+npm install
+npm run dev          # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`.env.development` already points at the local server:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+NEXT_PUBLIC_HTTP_SERVER=http://localhost:4000
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+For a deployed build, set `NEXT_PUBLIC_HTTP_SERVER` in the hosting
+provider to the server's full origin — `https://…onrender.com`, with the
+scheme and no trailing slash. It is read at **build** time and baked into the
+JavaScript bundle, so changing it needs a redeploy, not just a restart.
 
-## Learn More
+### First run
 
-To learn more about Next.js, take a look at the following resources:
+Sign up two accounts at `/account/signup`, one **Faculty** and one **Student**.
+The faculty account can create a course and add quizzes to it; the student
+account enrols from the Dashboard and takes them.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Layout
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+app/
+  (kambaz)/                     the app itself
+    page.tsx                    landing page
+    account/                    sign in / up, profile, session, role gate
+    dashboard/                  course list, enrol / unenrol
+    courses/[cid]/
+      modules/  assignments/    earlier assignments
+      quizzes/                  the final project
+        client.ts               typed API calls
+        format.ts               dates, availability, labels
+        page.tsx                quiz list
+        [qid]/page.tsx          quiz details
+        [qid]/edit/             editor — Details and Questions tabs
+        [qid]/take/             taking a quiz, and the result
+  labs/                         course lab exercises
+docs/                           contract, design notes, user guide
+```
 
-## Deploy on Vercel
+## Scripts
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| | |
+|---|---|
+| `npm run dev` | development server |
+| `npm run build` | production build |
+| `npm run lint` | ESLint, including the React Compiler rules |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Notes
+
+- **Permission checks in this app are cosmetic.** Hiding a button keeps the
+  screen honest; it is not security. Every rule is enforced again on the
+  server, which is the only copy that counts. See `docs/api-contract.md` §3.
+- The rich-text box in the quiz editor is hand-written rather than a library:
+  `react-quill` still calls `findDOMNode`, which React 19 removed.

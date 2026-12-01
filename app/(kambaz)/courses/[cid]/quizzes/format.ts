@@ -49,6 +49,30 @@ export function availabilityOf(
   };
 }
 
+/**
+ * Why a submitted attempt came back without the correct answers.
+ *
+ * Whether they come back at all is the **server's** decision (contract §5), and
+ * the result screen reads that decision off the response rather than off this
+ * setting. It has to: an "Immediately" quiz still withholds the answers while
+ * the student has attempts left, which no amount of looking at the quiz can
+ * tell you. All this function does is turn the setting into the sentence that
+ * explains the absence.
+ */
+export function withheldAnswersReason(showCorrectAnswers?: string): string {
+  switch (showCorrectAnswers) {
+    case "Never":
+      return "This quiz does not reveal the correct answers.";
+    case "After Due Date":
+      return "Correct answers appear after the due date.";
+    default:
+      // "Immediately", and they still did not arrive — so the attempts are not
+      // used up yet. Handing over the answer key now would turn the next
+      // attempt into free marks.
+      return "Correct answers appear once you have used all your attempts.";
+  }
+}
+
 export const QUIZ_TYPE_LABELS: Record<string, string> = {
   GRADED_QUIZ: "Graded Quiz",
   PRACTICE_QUIZ: "Practice Quiz",
