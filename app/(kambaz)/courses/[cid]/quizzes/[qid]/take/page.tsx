@@ -347,6 +347,17 @@ export default function TakeQuiz() {
           >
             All Quizzes
           </Link>
+          {/* Seeing what the quiz scores is what sends a faculty member back to
+              fix a question, so the way there is on the result screen too. */}
+          {isFaculty && (
+            <Link
+              id="wd-edit-quiz-from-result"
+              href={`/courses/${courseId}/quizzes/${quizId}/edit?tab=questions`}
+              className="rounded border border-neutral-300 bg-white px-3 py-1.5 text-sm no-underline"
+            >
+              Edit Quiz
+            </Link>
+          )}
         </div>
       </div>
     );
@@ -378,10 +389,21 @@ export default function TakeQuiz() {
         )}
       </div>
 
+      {/* A preview is read-only on purpose: the way out of it is to leave for
+          the editor, not to change a question with an answer half typed. */}
       {isFaculty && (
-        <p className="mb-3 rounded border border-blue-300 bg-blue-50 p-2 text-sm">
-          Preview mode — this run is not saved and does not use an attempt.
-        </p>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded border border-blue-300 bg-blue-50 p-2 text-sm">
+          <span>
+            Preview mode — this run is not saved and does not use an attempt.
+          </span>
+          <Link
+            id="wd-edit-quiz-from-preview"
+            href={`/courses/${courseId}/quizzes/${quizId}/edit?tab=questions`}
+            className="rounded border border-neutral-300 bg-white px-3 py-1 text-sm no-underline"
+          >
+            Edit Quiz
+          </Link>
+        </div>
       )}
 
       <p className="mb-3 text-sm text-neutral-600">

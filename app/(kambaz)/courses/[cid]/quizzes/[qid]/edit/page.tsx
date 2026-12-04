@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import "@/app/labs/lab2/tailwind/utilities.css";
 import DetailsTab from "./DetailsTab";
@@ -18,10 +18,17 @@ export default function QuizEditor() {
   const courseId = typeof cid === "string" ? cid : "";
   const quizId = typeof qid === "string" ? qid : "";
   const router = useRouter();
+  const searchParams = useSearchParams();
   const isFaculty = useIsFaculty();
   const { sessionPending } = useAccountContext();
 
-  const [tab, setTab] = useState<Tab>("details");
+  // `?tab=questions` lets another screen link straight at the Questions editor
+  // — Edit Quiz on the preview does. Only the opening tab comes from the URL;
+  // the tab buttons take over from there, so the address bar does not have to
+  // be kept in step with every click.
+  const [tab, setTab] = useState<Tab>(
+    searchParams.get("tab") === "questions" ? "questions" : "details",
+  );
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [pending, setPending] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -81,7 +88,15 @@ export default function QuizEditor() {
       void points;
       await client.updateQuiz(quizId, details);
       if (publish !== undefined) await client.setPublished(quizId, publish);
-      router.push(`/courses/${courseId}/quizzes`);
+      // Save lands on the quiz's own screen, where the author can read back the
+      // settings they just wrote; Save & Publish lands on the list, where the
+      // quiz has just appeared for students. Cancel (a plain link below) also
+      // goes to the list. These three destinations are specified.
+      router.push(
+        publish === undefined
+          ? `/courses/${courseId}/quizzes/${quizId}`
+          : `/courses/${courseId}/quizzes`,
+      );
     } catch {
       setError("Could not save the quiz.");
       setSaving(false);

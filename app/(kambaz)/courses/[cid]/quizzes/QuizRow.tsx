@@ -2,16 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { FaRocket, FaBan, FaCheckCircle } from "react-icons/fa";
+import { FaRocket, FaBan, FaCheck, FaCheckCircle } from "react-icons/fa";
 import { IoEllipsisVertical } from "react-icons/io5";
 import type { Quiz, Attempt } from "./client";
-import { availabilityOf, formatDate } from "./format";
+import { availabilityOf, formatDate, SORT_LABELS, type SortKey } from "./format";
 
 export default function QuizRow({
   cid,
   quiz,
   isFaculty,
   latestAttempt,
+  sortKey,
+  onSort,
   onTogglePublish,
   onDelete,
 }: {
@@ -19,6 +21,8 @@ export default function QuizRow({
   quiz: Quiz;
   isFaculty: boolean;
   latestAttempt?: Attempt | null;
+  sortKey: SortKey | null;
+  onSort: (key: SortKey) => void;
   onTogglePublish: () => void;
   onDelete: () => void;
 }) {
@@ -87,7 +91,7 @@ export default function QuizRow({
             <IoEllipsisVertical className="text-xl" />
           </button>
           {menuOpen && (
-            <div className="absolute top-7 right-0 z-10 w-40 rounded border border-neutral-300 bg-white py-1 shadow-lg">
+            <div className="absolute top-7 right-0 z-10 w-48 rounded border border-neutral-300 bg-white py-1 shadow-lg">
               <Link
                 href={`/courses/${cid}/quizzes/${quiz._id}/edit`}
                 className="block px-3 py-1.5 text-sm text-neutral-900 no-underline hover:bg-neutral-100"
@@ -114,6 +118,31 @@ export default function QuizRow({
               >
                 Delete
               </button>
+              {/* Sort reorders the whole list, not this row, so it reports up
+                  to the Quizzes screen that owns the order. The requirements
+                  put it in this menu, which is why a list-wide control lives
+                  on a row. */}
+              <div className="mt-1 border-t border-neutral-200 pt-1">
+                <p className="m-0 px-3 py-1 text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+                  Sort by
+                </p>
+                {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className="flex w-full items-center justify-between border-0 bg-transparent px-3 py-1.5 text-left text-sm hover:bg-neutral-100"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onSort(key);
+                    }}
+                  >
+                    {SORT_LABELS[key]}
+                    {sortKey === key && (
+                      <FaCheck className="text-xs text-green-600" />
+                    )}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </div>

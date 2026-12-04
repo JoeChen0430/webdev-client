@@ -7,6 +7,7 @@ import { FaPlus, FaSearch } from "react-icons/fa";
 import QuizRow from "./QuizRow";
 import * as client from "./client";
 import { emptyQuiz, type Attempt, type Quiz } from "./client";
+import { SORT_LABELS, sortQuizzes, type SortKey } from "./format";
 import { FacultyOnly, useIsFaculty } from "@/app/(kambaz)/account/Roles";
 import { useAccountContext } from "@/app/(kambaz)/account/AccountContext";
 
@@ -20,6 +21,8 @@ export default function Quizzes() {
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
   const [attempts, setAttempts] = useState<Record<string, Attempt | null>>({});
   const [search, setSearch] = useState("");
+  // null = the order the server sent, which is how the screen first loads.
+  const [sortKey, setSortKey] = useState<SortKey | null>(null);
   const [pending, setPending] = useState(true);
   const [error, setError] = useState("");
   const [confirming, setConfirming] = useState<Quiz | null>(null);
@@ -105,9 +108,12 @@ export default function Quizzes() {
   };
 
   const needle = search.trim().toLowerCase();
-  const visible = needle
+  const matching = needle
     ? quizzes.filter((q) => q.title.toLowerCase().includes(needle))
     : quizzes;
+  // Filter first, then sort: sorting the rows that were about to be thrown away
+  // is work nobody sees.
+  const visible = sortQuizzes(matching, sortKey);
 
   return (
     <div id="wd-quizzes">
@@ -136,9 +142,21 @@ export default function Quizzes() {
 
       <h3
         id="wd-quizzes-title"
-        className="mb-3 rounded bg-neutral-200 p-3 text-lg"
+        className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded bg-neutral-200 p-3 text-lg"
       >
         Assignment Quizzes
+        {sortKey && (
+          <span id="wd-quiz-sort" className="text-sm font-normal text-neutral-700">
+            Sorted by {SORT_LABELS[sortKey]}{" "}
+            <button
+              type="button"
+              onClick={() => setSortKey(null)}
+              className="cursor-pointer border-0 bg-transparent p-0 text-sm text-blue-700 underline"
+            >
+              Clear
+            </button>
+          </span>
+        )}
       </h3>
 
       {error && (
@@ -166,6 +184,8 @@ export default function Quizzes() {
               quiz={quiz}
               isFaculty={isFaculty}
               latestAttempt={attempts[quiz._id]}
+              sortKey={sortKey}
+              onSort={setSortKey}
               onTogglePublish={() => togglePublish(quiz)}
               onDelete={() => setConfirming(quiz)}
             />

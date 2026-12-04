@@ -49,6 +49,46 @@ export function availabilityOf(
   };
 }
 
+export type SortKey = "name" | "dueDate" | "availableDate";
+
+export const SORT_LABELS: Record<SortKey, string> = {
+  name: "Name",
+  dueDate: "Due Date",
+  availableDate: "Available Date",
+};
+
+const timeOf = (iso: string | null | undefined) =>
+  iso ? new Date(iso).getTime() : Infinity;
+
+/**
+ * Order the quiz list by one of the three keys the project requirements name.
+ *
+ * This is presentation, so it stays in the browser: all three keys already ride
+ * along on every row, and an order the student dislikes costs nobody a grade
+ * (the split is set out in `docs/design.md`).
+ *
+ * A quiz with no date sorts **last** on either date key. Treating a missing
+ * date as the epoch would float the quizzes nobody has scheduled yet to the
+ * top, which is the opposite of what sorting by date is for.
+ */
+export function sortQuizzes<
+  T extends Pick<Quiz, "title" | "dueDate" | "availableDate">,
+>(quizzes: T[], key: SortKey | null): T[] {
+  if (!key) return quizzes;
+  // `sort` mutates, and the array it is handed is React state.
+  const copy = [...quizzes];
+  if (key === "name") {
+    return copy.sort((a, b) => a.title.localeCompare(b.title));
+  }
+  return copy.sort((a, b) => {
+    const left = timeOf(a[key]);
+    const right = timeOf(b[key]);
+    // Both undated compares as equal; subtracting two Infinities is NaN, which
+    // a comparator must never return.
+    return left === right ? 0 : left - right;
+  });
+}
+
 /**
  * Why a submitted attempt came back without the correct answers.
  *

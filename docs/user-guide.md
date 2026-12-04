@@ -25,6 +25,11 @@ with one at a time.
 3. Fill in the **Details** tab, then switch to **Questions**.
 4. Press **Save**, or **Save & Publish** when it is ready for students.
 
+**Save** takes you to the quiz's own screen so you can read the settings back.
+**Save & Publish** takes you to the quiz list, where the quiz has just become
+visible to students. **Cancel** discards the Details tab and returns to the
+list.
+
 A new quiz starts **unpublished** and is worth 0 points until you add
 questions.
 
@@ -64,6 +69,13 @@ Questions **save as soon as you add or update them**. The **Save** button at
 the bottom of the editor saves the Details tab. The quiz's point total is the
 sum of its questions and updates itself.
 
+## Sorting the list
+
+The **⋮** menu on any quiz has a **Sort by** section: **Name**, **Due Date** or
+**Available Date**. It reorders the whole list, not that one quiz. A quiz with
+no date set sorts to the bottom when you sort by either date. The heading shows
+which order is in force, with a **Clear** link back to the original one.
+
 ## Publishing
 
 A quiz is invisible to students until it is published. Publish it from:
@@ -84,6 +96,10 @@ date window do not apply to you.
 
 The result screen follows your **Show Correct Answers** setting as well, so a
 preview is the quickest way to check what a student will actually be shown.
+
+You cannot change a question while previewing it — a preview is the quiz as a
+student meets it. **Edit Quiz**, on the preview itself and again on its result
+screen, takes you to the Questions editor when a question needs fixing.
 
 ## Deleting
 
