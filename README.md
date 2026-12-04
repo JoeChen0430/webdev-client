@@ -15,12 +15,20 @@ which both repositories keep an identical copy of.
 
 ## Deployed
 
+Both halves deploy from their `project` branch.
+
 | | URL |
 |---|---|
-| Client (Vercel) | _fill in after deploying the `project` branch_ |
-| Server (Render) | _fill in after deploying the `project` branch_ |
+| Client (Vercel) | https://webdev-client-git-project-joe-7abb.vercel.app |
+| Server (Render) | https://webdev-server-2-tggg.onrender.com |
+
+The server is on Render's free tier, which stops an idle service: the first
+request after a quiet spell answers in about 20 seconds rather than failing.
+Open the server URL once before using the app.
 
 Assignments 5 and 6 have their own separate deployments, frozen for grading.
+Each has its own Render service and database, so nothing here can disturb
+them.
 
 ## Running it locally
 
